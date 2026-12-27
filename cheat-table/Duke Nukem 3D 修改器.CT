@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CheatTable CheatEngineTableVersion="46">
+  <CheatEntries>
+    <CheatEntry>
+      <ID>0</ID>
+      <Description>"Duke Nukem 3D: 20th Anniversary World Tour 修改器（duke3d.exe 32 位 / EDuke32 Pagoda-DEF Build 1281109）"</Description>
+      <Color>0000C0</Color>
+      <GroupHeader>1</GroupHeader>
+      <CheatEntries>
+        <CheatEntry><ID>1</ID><Description>"★ 一键应用并锁定（满血 100 / 护甲 100 / 钥匙全开 / 全武器 / 全弹满）"</Description><VariableType>Auto Assembler Script</VariableType><AssemblerScript>[ENABLE]
+{$lua}
+if syntaxcheck then return end
+local TARGETS = {
+  {"生命值 100（锁定，写入玩家 sprite.extra）", "", 1},
+  {"护甲 100（shield_amount）", "100", 0},
+  {"钥匙卡全开：蓝+红+黄（got_access = 7）", "7", 0},
+  {"弹药：手枪 PISTOL（上限 200）", "200", 0},
+  {"弹药：霰弹枪 SHOTGUN（上限 50）", "50", 0},
+  {"弹药：转管机枪 CHAINGUN（上限 200）", "200", 0},
+  {"弹药：火箭筒 RPG（上限 50）", "50", 0},
+  {"弹药：管状炸弹 HANDBOMB（上限 50）", "50", 0},
+  {"弹药：缩小枪 SHRINKER（上限 50）", "50", 0},
+  {"弹药：毁灭者 DEVISTATOR（上限 99）", "99", 0},
+  {"弹药：遥控炸弹 TRIPBOMB（上限 10）", "10", 0},
+  {"弹药：冷冻枪 FREEZE（上限 99）", "99", 0},
+  {"弹药：遥控引爆器 HANDREMOTE（上限 50）", "50", 0},
+  {"弹药：扩增枪 GROW（上限 50）", "50", 0},
+  {"弹药：火焰喷射器 FLAMETHROWER（上限 99）", "99", 0},
+  {"武器：踢腿 KNEE（gotweapon[0]）", "1", 0},
+  {"武器：手枪 PISTOL（gotweapon[1]）", "1", 0},
+  {"武器：霰弹枪 SHOTGUN（gotweapon[2]）", "1", 0},
+  {"武器：转管机枪 CHAINGUN（gotweapon[3]）", "1", 0},
+  {"武器：火箭筒 RPG（gotweapon[4]）", "1", 0},
+  {"武器：管状炸弹 HANDBOMB（gotweapon[5]）", "1", 0},
+  {"武器：缩小枪 SHRINKER（gotweapon[6]）", "1", 0},
+  {"武器：毁灭者 DEVISTATOR（gotweapon[7]）", "1", 0},
+  {"武器：遥控炸弹 TRIPBOMB（gotweapon[8]）", "1", 0},
+  {"武器：冷冻枪 FREEZE（gotweapon[9]）", "1", 0},
+  {"武器：遥控引爆器 HANDREMOTE（gotweapon[10]）", "1", 0},
+  {"武器：扩增枪 GROW（gotweapon[11]）", "1", 0},
+  {"武器：火焰喷射器 FLAMETHROWER（gotweapon[12]）", "1", 0},
+}
+local CAPS = {{1,200},{2,50},{3,200},{4,50},{5,50},{6,50},{7,99},{8,10},{9,99},{10,50},{11,50},{12,99}}
+local m = getAddressSafe("duke3d.exe")
+if getOpenedProcessID() == 0 or not m then
+  if not openProcess("duke3d.exe") then error("未找到 duke3d.exe：请先启动游戏并进入关卡。") end
+  m = getAddressSafe("duke3d.exe")
+end
+if not m then error("无法取得 duke3d.exe 模块基址。") end
+local ps0 = m + 0x5FB5B0
+local okA, act = pcall(readByte, ps0 + 0x3E8)
+if not okA or act ~= 1 then error("玩家数据未就绪（ps[0].active != 1）：请先进入关卡并处于游戏中。") end
+local okS, si = pcall(readSmallInteger, ps0 + 0x328)
+if not okS or not si or si &lt; 0 or si &gt; 16383 then error("玩家 spriteIndex 校验失败：请先进入关卡。") end
+local okH, hp = pcall(readSmallInteger, m + 0xC84800 + si * 44 + 42)
+if not okH or not hp or hp &lt;= 0 then error("玩家血量为 0（可能已死亡）：请重开/读档进入关卡后再试。") end
+
+-- 直接写入目标值
+writeSmallInteger(ps0 + 0x382, 100)
+writeByte(ps0 + 0x31E, 7)
+for i = 0, 12 do writeByte(ps0 + 0x3CA + i, 1) end
+for _, c in ipairs(CAPS) do writeSmallInteger(ps0 + 0x2DA + c[1] * 2, c[2]) end
+
+-- 激活记录（值记录先对齐冻结值，再激活）
+local al = getAddressList()
+local misses = 0
+for _, t in ipairs(TARGETS) do
+  local rec = al.getMemoryRecordByDescription(t[1])
+  if rec then
+    if t[2] ~= "" then pcall(function() rec.Value = t[2] end) end
+    rec.Active = true
+  else
+    misses = misses + 1
+  end
+end
+if misses &gt; 0 then error("有 " .. tostring(misses) .. " 条记录未匹配到（描述不一致），请检查 .CT。") end
+{$asm}
+[DISABLE]
+{$lua}
+if syntaxcheck then return end
+local NAMES = {
+  "生命值 100（锁定，写入玩家 sprite.extra）",
+  "护甲 100（shield_amount）",
+  "钥匙卡全开：蓝+红+黄（got_access = 7）",
+  "弹药：手枪 PISTOL（上限 200）",
+  "弹药：霰弹枪 SHOTGUN（上限 50）",
+  "弹药：转管机枪 CHAINGUN（上限 200）",
+  "弹药：火箭筒 RPG（上限 50）",
+  "弹药：管状炸弹 HANDBOMB（上限 50）",
+  "弹药：缩小枪 SHRINKER（上限 50）",
+  "弹药：毁灭者 DEVISTATOR（上限 99）",
+  "弹药：遥控炸弹 TRIPBOMB（上限 10）",
+  "弹药：冷冻枪 FREEZE（上限 99）",
+  "弹药：遥控引爆器 HANDREMOTE（上限 50）",
+  "弹药：扩增枪 GROW（上限 50）",
+  "弹药：火焰喷射器 FLAMETHROWER（上限 99）",
+  "武器：踢腿 KNEE（gotweapon[0]）",
+  "武器：手枪 PISTOL（gotweapon[1]）",
+  "武器：霰弹枪 SHOTGUN（gotweapon[2]）",
+  "武器：转管机枪 CHAINGUN（gotweapon[3]）",
+  "武器：火箭筒 RPG（gotweapon[4]）",
+  "武器：管状炸弹 HANDBOMB（gotweapon[5]）",
+  "武器：缩小枪 SHRINKER（gotweapon[6]）",
+  "武器：毁灭者 DEVISTATOR（gotweapon[7]）",
+  "武器：遥控炸弹 TRIPBOMB（gotweapon[8]）",
+  "武器：冷冻枪 FREEZE（gotweapon[9]）",
+  "武器：遥控引爆器 HANDREMOTE（gotweapon[10]）",
+  "武器：扩增枪 GROW（gotweapon[11]）",
+  "武器：火焰喷射器 FLAMETHROWER（gotweapon[12]）",
+}
+local al = getAddressList()
+for _, n in ipairs(NAMES) do
+  local rec = al.getMemoryRecordByDescription(n)
+  if rec then rec.Active = false end
+end
+{$asm}</AssemblerScript></CheatEntry>
+        <CheatEntry><ID>2</ID><Description>"生命值 100（锁定，写入玩家 sprite.extra）"</Description><VariableType>Auto Assembler Script</VariableType><AssemblerScript>[ENABLE]
+{$lua}
+if syntaxcheck then return end
+local function dukeHpTick(timer)
+  local m = getAddressSafe("duke3d.exe")
+  if not m then return end
+  local ok, si = pcall(readSmallInteger, m + 0x5FB5B0 + 0x328)
+  if not ok or not si or si &lt; 0 or si &gt; 16383 then return end
+  local a = m + 0xC84800 + si * 44 + 42
+  local ok2, hp = pcall(readSmallInteger, a)
+  if ok2 and hp and hp &gt; 0 and hp &lt; 100 then
+    pcall(writeSmallInteger, a, 100)
+  end
+end
+if _G.DUKE3D_HP_TIMER then _G.DUKE3D_HP_TIMER.Enabled = false; _G.DUKE3D_HP_TIMER = nil end
+local t = createTimer(100)
+t.OnTimer = dukeHpTick
+_G.DUKE3D_HP_TIMER = t
+{$asm}
+[DISABLE]
+{$lua}
+if syntaxcheck then return end
+if _G.DUKE3D_HP_TIMER then _G.DUKE3D_HP_TIMER.Enabled = false; _G.DUKE3D_HP_TIMER = nil end
+{$asm}</AssemblerScript></CheatEntry>
+        <CheatEntry><ID>3</ID><Description>"护甲 100（shield_amount）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB932</Address></CheatEntry>
+        <CheatEntry><ID>4</ID><Description>"钥匙卡全开：蓝+红+黄（got_access = 7）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB8CE</Address></CheatEntry>
+        <CheatEntry><ID>30</ID><Description>"弹药补满（ammo_amount[1..12] 冻结在各自上限，上限取自 max_ammo_amount）"</Description><GroupHeader>1</GroupHeader><CheatEntries><CheatEntry><ID>5</ID><Description>"弹药：手枪 PISTOL（上限 200）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB88C</Address></CheatEntry><CheatEntry><ID>6</ID><Description>"弹药：霰弹枪 SHOTGUN（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB88E</Address></CheatEntry><CheatEntry><ID>7</ID><Description>"弹药：转管机枪 CHAINGUN（上限 200）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB890</Address></CheatEntry><CheatEntry><ID>8</ID><Description>"弹药：火箭筒 RPG（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB892</Address></CheatEntry><CheatEntry><ID>9</ID><Description>"弹药：管状炸弹 HANDBOMB（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB894</Address></CheatEntry><CheatEntry><ID>10</ID><Description>"弹药：缩小枪 SHRINKER（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB896</Address></CheatEntry><CheatEntry><ID>11</ID><Description>"弹药：毁灭者 DEVISTATOR（上限 99）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB898</Address></CheatEntry><CheatEntry><ID>12</ID><Description>"弹药：遥控炸弹 TRIPBOMB（上限 10）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB89A</Address></CheatEntry><CheatEntry><ID>13</ID><Description>"弹药：冷冻枪 FREEZE（上限 99）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB89C</Address></CheatEntry><CheatEntry><ID>14</ID><Description>"弹药：遥控引爆器 HANDREMOTE（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB89E</Address></CheatEntry><CheatEntry><ID>15</ID><Description>"弹药：扩增枪 GROW（上限 50）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB8A0</Address></CheatEntry><CheatEntry><ID>16</ID><Description>"弹药：火焰喷射器 FLAMETHROWER（上限 99）"</Description><VariableType>2 Bytes</VariableType><Address>"duke3d.exe"+5FB8A2</Address></CheatEntry></CheatEntries></CheatEntry>
+        <CheatEntry><ID>31</ID><Description>"解锁全部武器（gotweapon[0..12] = 1）"</Description><GroupHeader>1</GroupHeader><CheatEntries><CheatEntry><ID>17</ID><Description>"武器：踢腿 KNEE（gotweapon[0]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97A</Address></CheatEntry><CheatEntry><ID>18</ID><Description>"武器：手枪 PISTOL（gotweapon[1]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97B</Address></CheatEntry><CheatEntry><ID>19</ID><Description>"武器：霰弹枪 SHOTGUN（gotweapon[2]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97C</Address></CheatEntry><CheatEntry><ID>20</ID><Description>"武器：转管机枪 CHAINGUN（gotweapon[3]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97D</Address></CheatEntry><CheatEntry><ID>21</ID><Description>"武器：火箭筒 RPG（gotweapon[4]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97E</Address></CheatEntry><CheatEntry><ID>22</ID><Description>"武器：管状炸弹 HANDBOMB（gotweapon[5]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB97F</Address></CheatEntry><CheatEntry><ID>23</ID><Description>"武器：缩小枪 SHRINKER（gotweapon[6]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB980</Address></CheatEntry><CheatEntry><ID>24</ID><Description>"武器：毁灭者 DEVISTATOR（gotweapon[7]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB981</Address></CheatEntry><CheatEntry><ID>25</ID><Description>"武器：遥控炸弹 TRIPBOMB（gotweapon[8]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB982</Address></CheatEntry><CheatEntry><ID>26</ID><Description>"武器：冷冻枪 FREEZE（gotweapon[9]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB983</Address></CheatEntry><CheatEntry><ID>27</ID><Description>"武器：遥控引爆器 HANDREMOTE（gotweapon[10]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB984</Address></CheatEntry><CheatEntry><ID>28</ID><Description>"武器：扩增枪 GROW（gotweapon[11]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB985</Address></CheatEntry><CheatEntry><ID>29</ID><Description>"武器：火焰喷射器 FLAMETHROWER（gotweapon[12]）"</Description><VariableType>Byte</VariableType><Address>"duke3d.exe"+5FB986</Address></CheatEntry></CheatEntries></CheatEntry>
+      </CheatEntries>
+    </CheatEntry>
+  </CheatEntries>
+  <Comments>Duke Nukem 3D: 20th Anniversary World Tour（duke3d.exe，32 位 EDuke32 衍生版，BuildTag=Pagoda-DEF，BuildNumber=351）
+模块基址 + RVA；RVA 对 duke3d.exe 所有版本固定（每次启动模块基址会变，ASLR）。
+已用外部 ReadProcessMemory/WriteProcessMemory 与游戏内 HUD 实测验证：
+  ps[0]（player_struct，RVA 0x5FB5B0，stride 0x408，共 16 人）
+  +0x382 int16 shield_amount 护甲；+0x31E byte got_access 钥匙位（1=蓝 2=红 4=黄）
+  +0x3CA..+0x3D6 byte gotweapon[13]（0 踢腿 1 手枪 2 霰弹枪 3 转管机枪 4 火箭筒 5 管状炸弹 6 缩小枪 7 毁灭者 8 遥控炸弹 9 冷冻枪 10 遥控引爆器 11 扩增枪 12 火焰喷射器）
+  +0x2DA..+0x2F2 int16 ammo_amount[0..12]（按武器索引，上限取自 max_ammo_amount：1=200 2=50 3=200 4=50 5=50 6=50 7=99 8=10 9=99 10=50 11=50 12=99）
+  +0x328 int16 spriteIndex -&gt; 玩家血量在 sprite[si].extra（sprite 数组 RVA 0xC84800，stride 44，extra 偏移 42）
+限制：血量无法用固定地址记录冻结（需精灵索引二次寻址），由「生命值 100（锁定，写入玩家 sprite.extra）」脚本记录用 100ms Lua 定时器写回（仅当 0&lt;当前血量&lt;100 时写 100）。
+「一键应用」激活后用 Lua 直接写内存，再激活各值记录保持冻结。
+2026-12-27 已在 Cheat Engine 7.6（管理员）进程内实测通过：loadTable 加载 32 条记录并解析全部地址；勾选「★ 一键应用并锁定」后 shield=100、got_access=7、gotweapon 全 1、ammo=各槽上限、hp=100（Active 记录 29 条）；破坏写 hp=37/shield=0/ammo[1]=5 后 1~2s 内被写回 100/100/200；取消勾选后 Active 归 0，再写 hp=37/shield=0/ammo[1]=5 保持 2s 不变（冻结与血量定时器均停止）；再次勾选恢复生效。
+</Comments>
+</CheatTable>
